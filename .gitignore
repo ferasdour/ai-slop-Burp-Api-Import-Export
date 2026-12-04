@@ -1,0 +1,23 @@
+# Build output
+build/
+dist/
+out/
+out-import-test/
+lib/*.jar
+*.class
+
+# Logs
+*.log
+
+# IDE and editor files
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+*.swp
+
+# OS metadata
+.DS_Store
+Thumbs.db
