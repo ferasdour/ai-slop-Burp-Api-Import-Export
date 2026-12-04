@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<con:soapui-project xmlns:con="http://eviware.com/soapui/config" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" abortOnError="false" activeEnvironment="Default" id="ea95f0c7-6ab8-45fd-a63c-fb92130a2995" name="Burp Export Test" resourceRoot="" runType="SEQUENTIAL" soapui-version="5.10.1">
+  <con:settings/>
+  <con:interface basePath="" id="ae4d916b-7332-4a68-9312-174b2f308bdc" name="http://127.0.0.1:18080" type="rest" wadlVersion="http://wadl.dev.java.net/2009/02" xsi:type="con:RestService">
+    <con:settings/>
+    <con:definitionCache rootPart="" type="TEXT"/>
+    <con:endpoints>
+      <con:endpoint>http://127.0.0.1:18080</con:endpoint>
+    </con:endpoints>
+    <con:resource id="52dbed73-5c0e-4476-925d-9919047a6941" name="/api/echo" path="/api/echo">
+      <con:settings/>
+      <con:parameters/>
+      <con:method id="06c89ec6-698b-4eb8-9873-03c887fc0ee9" method="GET" name="GET">
+        <con:settings/>
+        <con:parameters>
+          <con:parameter required="false">
+            <con:name>q</con:name>
+            <con:style>QUERY</con:style>
+          </con:parameter>
+          <con:parameter required="false">
+            <con:name>flag</con:name>
+            <con:style>QUERY</con:style>
+          </con:parameter>
+        </con:parameters>
+        <con:request id="d01fd8ef-0219-4226-90d4-bbcc81076bd8" mediaType="text/plain" name="GET /api/echo">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config"&gt;&lt;con:entry key="X-Test" value="abc"/&gt;&lt;con:entry key="Authorization" value="Bearer a&amp;amp;b&amp;quot;c&amp;lt;d&amp;gt;"/&gt;&lt;con:entry key="Accept" value="application/json"/&gt;&lt;/xml-fragment&gt;</con:setting>
+          </con:settings>
+          <con:endpoint>http://127.0.0.1:18080</con:endpoint>
+          <con:request/>
+          <con:credentials>
+            <con:authType>No Authorization</con:authType>
+          </con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters>
+            <entry key="q" value="hello world" xmlns="http://eviware.com/soapui/config"/>
+            <entry key="flag" value="" xmlns="http://eviware.com/soapui/config"/>
+          </con:parameters>
+        </con:request>
+        <con:request id="7d1ccfdc-d41e-4388-82df-ce39cebe6248" mediaType="text/plain" name="GET /api/echo #2">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config"&gt;&lt;con:entry key="X-Test" value="abc"/&gt;&lt;con:entry key="Authorization" value="Bearer a&amp;amp;b&amp;quot;c&amp;lt;d&amp;gt;"/&gt;&lt;con:entry key="Accept" value="application/json"/&gt;&lt;/xml-fragment&gt;</con:setting>
+          </con:settings>
+          <con:endpoint>http://127.0.0.1:18080</con:endpoint>
+          <con:request/>
+          <con:credentials>
+            <con:authType>No Authorization</con:authType>
+          </con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters>
+            <entry key="q" value="second" xmlns="http://eviware.com/soapui/config"/>
+            <entry key="flag" value="1" xmlns="http://eviware.com/soapui/config"/>
+          </con:parameters>
+        </con:request>
+      </con:method>
+      <con:method id="7849b773-836f-4127-8c86-c7aea09783cd" method="POST" name="POST">
+        <con:settings/>
+        <con:parameters/>
+        <con:request id="f30aabda-2b3b-46fd-ba9f-fe54da8fe27e" mediaType="application/json" name="POST /api/echo">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config"&gt;&lt;con:entry key="X-Test" value="post-value"/&gt;&lt;con:entry key="Content-Type" value="application/json; charset=utf-8"/&gt;&lt;/xml-fragment&gt;</con:setting>
+          </con:settings>
+          <con:endpoint>http://127.0.0.1:18080</con:endpoint>
+          <con:request>{"name":"alice","note":"hello &amp; goodbye"}</con:request>
+          <con:credentials>
+            <con:authType>No Authorization</con:authType>
+          </con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+    </con:resource>
+    <con:resource id="d4eeda85-31a2-4578-8bb0-8225b41176b7" name="/api/v1/users/123" path="/api/v1/users/123">
+      <con:settings/>
+      <con:parameters/>
+      <con:method id="d458387c-1c00-4f96-850d-dbd55fce3982" method="DELETE" name="DELETE">
+        <con:settings/>
+        <con:parameters/>
+        <con:request id="6310410a-3cb0-4a15-a698-e42860ee2184" mediaType="text/plain" name="DELETE /api/v1/users/123">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config"&gt;&lt;con:entry key="Accept" value="application/json"/&gt;&lt;/xml-fragment&gt;</con:setting>
+          </con:settings>
+          <con:endpoint>http://127.0.0.1:18080</con:endpoint>
+          <con:request/>
+          <con:credentials>
+            <con:authType>No Authorization</con:authType>
+          </con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+      <con:method id="37f27479-5491-4ecb-a675-46a9b94e29d1" method="GET" name="GET">
+        <con:settings/>
+        <con:parameters>
+          <con:parameter required="false">
+            <con:name>expand</con:name>
+            <con:style>QUERY</con:style>
+          </con:parameter>
+        </con:parameters>
+        <con:request id="df5be74f-1e8b-4689-850b-fe60330ae46e" mediaType="text/plain" name="GET /api/v1/users/123">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config"&gt;&lt;con:entry key="Accept" value="application/json"/&gt;&lt;/xml-fragment&gt;</con:setting>
+          </con:settings>
+          <con:endpoint>http://127.0.0.1:18080</con:endpoint>
+          <con:request/>
+          <con:credentials>
+            <con:authType>No Authorization</con:authType>
+          </con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters>
+            <entry key="expand" value="true" xmlns="http://eviware.com/soapui/config"/>
+          </con:parameters>
+        </con:request>
+      </con:method>
+    </con:resource>
+    <con:resource id="22838d42-9834-44a2-9d92-44bef175edb4" name="/api/xml" path="/api/xml">
+      <con:settings/>
+      <con:parameters/>
+      <con:method id="19ad6873-4c50-43e0-b55e-ced534ebdc66" method="POST" name="POST">
+        <con:settings/>
+        <con:parameters/>
+        <con:request id="720ed894-b25c-4b92-9694-723de05eac78" mediaType="application/xml" name="POST /api/xml">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config"&gt;&lt;con:entry key="Content-Type" value="application/xml"/&gt;&lt;con:entry key="X-Note" value="a &amp;quot;quoted&amp;quot; &amp;amp; &amp;lt;tagged&amp;gt; value"/&gt;&lt;/xml-fragment&gt;</con:setting>
+          </con:settings>
+          <con:endpoint>http://127.0.0.1:18080</con:endpoint>
+          <con:request>&lt;?xml version="1.0"?&gt;&lt;user name="alice &amp;amp; bob"&gt;x&lt;/user&gt;</con:request>
+          <con:credentials>
+            <con:authType>No Authorization</con:authType>
+          </con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+    </con:resource>
+  </con:interface>
+  <con:testSuite id="91664473-a8d9-4d1f-a54b-aad3a2b75335" name="Burp Export Test TestSuite">
+    <con:description>Generated from the Burp Suite site map</con:description>
+    <con:settings/>
+    <con:runType>SEQUENTIAL</con:runType>
+    <con:testCase failOnError="true" failTestCaseOnErrors="true" id="74a5256e-b2f0-47e0-b484-93d050e1d011" keepSession="false" maxResults="0" name="Site Map Requests" searchProperties="true">
+      <con:description>One test step per captured request</con:description>
+      <con:settings/>
+      <con:testStep id="f5a445e6-76c4-4248-b3b1-7c015b026fbe" name="GET /api/echo ?q=hello%20world&amp;flag" type="restrequest">
+        <con:settings/>
+        <con:config methodName="GET" resourcePath="/api/echo" service="http://127.0.0.1:18080" xsi:type="con:RestRequestStep">
+          <con:restRequest id="f5e1c073-92fa-4695-beb9-26ec4db763e1" mediaType="text/plain" name="GET /api/echo ?q=hello%20world&amp;flag">
+            <con:settings>
+              <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config"&gt;&lt;con:entry key="X-Test" value="abc"/&gt;&lt;con:entry key="Authorization" value="Bearer a&amp;amp;b&amp;quot;c&amp;lt;d&amp;gt;"/&gt;&lt;con:entry key="Accept" value="application/json"/&gt;&lt;/xml-fragment&gt;</con:setting>
+            </con:settings>
+            <con:endpoint>http://127.0.0.1:18080</con:endpoint>
+            <con:request/>
+            <con:originalUri>http://127.0.0.1:18080/api/echo?q=hello%20world&amp;flag</con:originalUri>
+            <con:credentials>
+              <con:authType>No Authorization</con:authType>
+            </con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters>
+              <entry key="q" value="hello world" xmlns="http://eviware.com/soapui/config"/>
+              <entry key="flag" value="" xmlns="http://eviware.com/soapui/config"/>
+            </con:parameters>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:testStep id="34a4c715-6588-491c-9b69-8432e1c6ef28" name="GET /api/echo ?q=second&amp;flag=1" type="restrequest">
+        <con:settings/>
+        <con:config methodName="GET" resourcePath="/api/echo" service="http://127.0.0.1:18080" xsi:type="con:RestRequestStep">
+          <con:restRequest id="fe0ab268-b159-470c-836f-0568d55f3d59" mediaType="text/plain" name="GET /api/echo ?q=second&amp;flag=1">
+            <con:settings>
+              <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config"&gt;&lt;con:entry key="X-Test" value="abc"/&gt;&lt;con:entry key="Authorization" value="Bearer a&amp;amp;b&amp;quot;c&amp;lt;d&amp;gt;"/&gt;&lt;con:entry key="Accept" value="application/json"/&gt;&lt;/xml-fragment&gt;</con:setting>
+            </con:settings>
+            <con:endpoint>http://127.0.0.1:18080</con:endpoint>
+            <con:request/>
+            <con:originalUri>http://127.0.0.1:18080/api/echo?q=second&amp;flag=1</con:originalUri>
+            <con:credentials>
+              <con:authType>No Authorization</con:authType>
+            </con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters>
+              <entry key="q" value="second" xmlns="http://eviware.com/soapui/config"/>
+              <entry key="flag" value="1" xmlns="http://eviware.com/soapui/config"/>
+            </con:parameters>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:testStep id="19937782-7d38-48f5-9557-3c1f3e3b7542" name="POST /api/echo" type="restrequest">
+        <con:settings/>
+        <con:config methodName="POST" resourcePath="/api/echo" service="http://127.0.0.1:18080" xsi:type="con:RestRequestStep">
+          <con:restRequest id="648d965f-7c87-493b-b704-63d106ef91ef" mediaType="application/json" name="POST /api/echo">
+            <con:settings>
+              <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config"&gt;&lt;con:entry key="X-Test" value="post-value"/&gt;&lt;con:entry key="Content-Type" value="application/json; charset=utf-8"/&gt;&lt;/xml-fragment&gt;</con:setting>
+            </con:settings>
+            <con:endpoint>http://127.0.0.1:18080</con:endpoint>
+            <con:request>{"name":"alice","note":"hello &amp; goodbye"}</con:request>
+            <con:originalUri>http://127.0.0.1:18080/api/echo</con:originalUri>
+            <con:credentials>
+              <con:authType>No Authorization</con:authType>
+            </con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters/>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:testStep id="98812c01-10a8-4f8e-b72c-712680c97f15" name="DELETE /api/v1/users/123" type="restrequest">
+        <con:settings/>
+        <con:config methodName="DELETE" resourcePath="/api/v1/users/123" service="http://127.0.0.1:18080" xsi:type="con:RestRequestStep">
+          <con:restRequest id="7cca4a16-aa23-464d-adac-1b05e4dc4fe6" mediaType="text/plain" name="DELETE /api/v1/users/123">
+            <con:settings>
+              <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config"&gt;&lt;con:entry key="Accept" value="application/json"/&gt;&lt;/xml-fragment&gt;</con:setting>
+            </con:settings>
+            <con:endpoint>http://127.0.0.1:18080</con:endpoint>
+            <con:request/>
+            <con:originalUri>http://127.0.0.1:18080/api/v1/users/123</con:originalUri>
+            <con:credentials>
+              <con:authType>No Authorization</con:authType>
+            </con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters/>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:testStep id="d17c1070-ebd3-4863-9233-554007de9461" name="GET /api/v1/users/123 ?expand=true" type="restrequest">
+        <con:settings/>
+        <con:config methodName="GET" resourcePath="/api/v1/users/123" service="http://127.0.0.1:18080" xsi:type="con:RestRequestStep">
+          <con:restRequest id="b4ef8ee4-85f2-4c2e-8c90-77f993375ffa" mediaType="text/plain" name="GET /api/v1/users/123 ?expand=true">
+            <con:settings>
+              <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config"&gt;&lt;con:entry key="Accept" value="application/json"/&gt;&lt;/xml-fragment&gt;</con:setting>
+            </con:settings>
+            <con:endpoint>http://127.0.0.1:18080</con:endpoint>
+            <con:request/>
+            <con:originalUri>http://127.0.0.1:18080/api/v1/users/123?expand=true</con:originalUri>
+            <con:credentials>
+              <con:authType>No Authorization</con:authType>
+            </con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters>
+              <entry key="expand" value="true" xmlns="http://eviware.com/soapui/config"/>
+            </con:parameters>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:testStep id="186d2e76-faf0-4949-91a7-cd7f4ee91695" name="POST /api/xml" type="restrequest">
+        <con:settings/>
+        <con:config methodName="POST" resourcePath="/api/xml" service="http://127.0.0.1:18080" xsi:type="con:RestRequestStep">
+          <con:restRequest id="795f55e8-5bbf-4ada-bea2-9a68686512ca" mediaType="application/xml" name="POST /api/xml">
+            <con:settings>
+              <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config"&gt;&lt;con:entry key="Content-Type" value="application/xml"/&gt;&lt;con:entry key="X-Note" value="a &amp;quot;quoted&amp;quot; &amp;amp; &amp;lt;tagged&amp;gt; value"/&gt;&lt;/xml-fragment&gt;</con:setting>
+            </con:settings>
+            <con:endpoint>http://127.0.0.1:18080</con:endpoint>
+            <con:request>&lt;?xml version="1.0"?&gt;&lt;user name="alice &amp;amp; bob"&gt;x&lt;/user&gt;</con:request>
+            <con:originalUri>http://127.0.0.1:18080/api/xml</con:originalUri>
+            <con:credentials>
+              <con:authType>No Authorization</con:authType>
+            </con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters/>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:properties/>
+    </con:testCase>
+    <con:properties/>
+  </con:testSuite>
+  <con:properties/>
+  <con:wssContainer/>
+  <con:oAuth2ProfileContainer/>
+  <con:sensitiveInformation/>
+</con:soapui-project>

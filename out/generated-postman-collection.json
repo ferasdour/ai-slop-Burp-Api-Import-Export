@@ -1,0 +1,210 @@
+{
+  "info": {
+    "_postman_id": "5ff44227-46dd-456c-9d6e-ff9a56e31b8f",
+    "name": "Burp Export Postman Test",
+    "description": "Generated from the Burp Suite site map",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "http://127.0.0.1:18080",
+      "description": "Burp site-map requests for http://127.0.0.1:18080",
+      "item": [
+        {
+          "name": "GET /",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://127.0.0.1:18080/"
+          },
+          "response": []
+        },
+        {
+          "name": "/api",
+          "description": "Requests under /api",
+          "item": [
+            {
+              "name": "GET /api/echo ?q=hello%20world&flag&q=second",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Test",
+                    "value": "abc",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer a&b\"c<d>",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Cookie",
+                    "value": "session=abc123; theme=dark",
+                    "type": "text"
+                  },
+                  {
+                    "key": "User-Agent",
+                    "value": "Burp-Captured-Agent/1.0",
+                    "type": "text"
+                  }
+                ],
+                "url": "http://127.0.0.1:18080/api/echo?q=hello%20world&flag&q=second"
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/echo",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Test",
+                    "value": "post-value",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json; charset=utf-8",
+                    "type": "text"
+                  }
+                ],
+                "url": "http://127.0.0.1:18080/api/echo",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"name\":\"alice\",\"note\":\"hello & goodbye\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/users/123 ?expand=true",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "http://127.0.0.1:18080/api/v1/users/123?expand=true"
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE /api/v1/users/123",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "http://127.0.0.1:18080/api/v1/users/123"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/echo ?q=second&flag=1",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Test",
+                    "value": "abc",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer a&b\"c<d>",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Cookie",
+                    "value": "session=abc123; theme=dark",
+                    "type": "text"
+                  },
+                  {
+                    "key": "User-Agent",
+                    "value": "Burp-Captured-Agent/1.0",
+                    "type": "text"
+                  }
+                ],
+                "url": "http://127.0.0.1:18080/api/echo?q=second&flag=1"
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/xml",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/xml",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Note",
+                    "value": "a \"quoted\" & <tagged> value",
+                    "type": "text"
+                  }
+                ],
+                "url": "http://127.0.0.1:18080/api/xml",
+                "body": {
+                  "mode": "raw",
+                  "raw": "<?xml version=\"1.0\"?><user name=\"alice &amp; bob\">x</user>",
+                  "options": {
+                    "raw": {
+                      "language": "xml"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/files/a%20b ?x=%2F&empty=&novalue",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": "http://127.0.0.1:18080/api/files/a%20b?x=%2F&empty=&novalue"
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
