@@ -16,6 +16,10 @@ public final class ImportUnitTest
         testRawHttpRequest();
         testPostmanV1();
         testPostmanV2();
+        testOpenApi31();
+        testOpenApiBodiesAndServers();
+        testSwagger20();
+        testOpenApiErrors();
         testSoapUiTestStep();
         testSoapUiRelativeUri();
         testSoapUiInterfaceFallback();
@@ -240,6 +244,392 @@ public final class ImportUnitTest
                 "alice:secret".getBytes(java.nio.charset.StandardCharsets.UTF_8)))
                 .equals(basic.header("Authorization")),
                 "v2 basic auth variables substituted: " + basic.header("Authorization"));
+    }
+
+    // ------------------------------------------------------------------
+    // OpenAPI / Swagger
+    // ------------------------------------------------------------------
+
+    private static void testOpenApi31() throws Exception
+    {
+        String json = """
+                {
+                  "openapi": "3.1.0",
+                  "info": {"title": "modern", "version": "1"},
+                  "servers": [{"url": "https://api.example.com/{base}", "variables": {
+                    "base": {"default": "v1"}
+                  }}],
+                  "security": [{"ApiKey": [], "ApiUser": []}],
+                  "components": {
+                    "securitySchemes": {
+                      "ApiKey": {"type": "apiKey", "in": "header", "name": "X-API-KEY"},
+                      "ApiUser": {"type": "apiKey", "in": "header", "name": "X-API-USER"},
+                      "Bearer": {"type": "http", "scheme": "bearer"}
+                    },
+                    "schemas": {
+                      "Base": {
+                        "type": "object",
+                        "properties": {
+                          "id": {"type": "integer", "example": 7},
+                          "secret": {"type": "string", "readOnly": true}
+                        },
+                        "required": ["id"]
+                      },
+                      "Name": {"type": "string", "default": "alice"}
+                    },
+                    "parameters": {
+                      "Id": {"name": "id", "in": "path", "required": true,
+                        "schema": {"type": "integer", "example": 42}}
+                    },
+                    "requestBodies": {
+                      "User": {"content": {"application/json": {
+                        "example": {"id": 1, "name": "media"}
+                      }}}
+                    }
+                  },
+                  "paths": {
+                    "/users/{id}": {
+                      "parameters": [{"$ref": "#/components/parameters/Id"}],
+                      "get": {
+                        "operationId": "getUser",
+                        "parameters": [
+                          {"name": "verbose", "in": "query",
+                            "schema": {"type": "boolean", "default": true}},
+                          {"name": "tags", "in": "query",
+                            "schema": {"type": "array", "items": {"type": "string"},
+                              "example": ["a", "b c"]}},
+                          {"name": "X-Trace", "in": "header",
+                            "schema": {"type": "string", "example": "trace-1"}},
+                          {"name": "session", "in": "cookie",
+                            "schema": {"type": "string", "example": "abc"}}
+                        ],
+                        "responses": {"200": {"description": "ok"}}
+                      },
+                      "post": {
+                        "operationId": "createUser",
+                        "security": [{"Bearer": []}],
+                        "requestBody": {"$ref": "#/components/requestBodies/User"},
+                        "responses": {"200": {"description": "ok"}}
+                      },
+                      "put": {
+                        "operationId": "replaceUser",
+                        "requestBody": {"content": {"application/json": {"schema": {
+                          "allOf": [{"$ref": "#/components/schemas/Base"}],
+                          "type": "object",
+                          "properties": {
+                            "name": {"$ref": "#/components/schemas/Name"},
+                            "nullable": {"type": ["string", "null"]},
+                            "choice": {"oneOf": [
+                              {"type": "integer", "example": 5},
+                              {"type": "string"}
+                            ]}
+                          },
+                          "oneOf": [
+                            {"title": "A", "properties": {
+                              "extra": {"type": "string", "example": "x"}
+                            }},
+                            {"title": "B", "properties": {
+                              "other": {"type": "string"}
+                            }}
+                          ]
+                        }}}},
+                        "responses": {"200": {"description": "ok"}}
+                      }
+                    }
+                  }
+                }
+                """;
+
+        OpenApiImporter.Result result = OpenApiImporter.parse(json);
+        check(result.requests().size() == 3, "OpenAPI 3.1 request count: "
+                + result.requests().size());
+
+        ImportedRequest get = result.requests().get(0);
+        check(get.method.equals("GET"), "OpenAPI 3.1 GET method");
+        check(get.url.equals("https://api.example.com/v1/users/42"
+                + "?verbose=true&tags=a&tags=b%20c"), "OpenAPI 3.1 GET URL: " + get.url);
+        check("trace-1".equals(get.header("X-Trace")), "OpenAPI header parameter");
+        check("YOUR_API_KEY".equals(get.header("X-API-KEY")), "OpenAPI apiKey header 1");
+        check("YOUR_API_USER".equals(get.header("X-API-USER")), "OpenAPI apiKey header 2");
+        check("session=abc".equals(get.header("Cookie")), "OpenAPI cookie parameter: "
+                + get.header("Cookie"));
+        check(get.body.isEmpty(), "OpenAPI GET without body");
+
+        ImportedRequest post = result.requests().get(1);
+        check(post.method.equals("POST"), "OpenAPI POST method");
+        check(post.body.contains("\"name\": \"media\""), "OpenAPI requestBody ref example: "
+                + post.body);
+        check("application/json".equals(post.header("Content-Type")),
+                "OpenAPI requestBody ref content type");
+        check("Bearer YOUR_TOKEN".equals(post.header("Authorization")),
+                "OpenAPI operation bearer auth: " + post.header("Authorization"));
+        check(post.header("X-API-KEY") == null, "OpenAPI operation security overrides root");
+
+        ImportedRequest put = result.requests().get(2);
+        check(put.body.contains("\"id\": 7"), "OpenAPI allOf merged property: " + put.body);
+        check(put.body.contains("\"name\": \"alice\""), "OpenAPI schema default: " + put.body);
+        check(put.body.contains("\"nullable\": \"string\""),
+                "OpenAPI 3.1 type array: " + put.body);
+        check(put.body.contains("\"choice\": 5"), "OpenAPI oneOf first branch: " + put.body);
+        check(put.body.contains("\"extra\": \"x\""),
+                "OpenAPI oneOf alternative properties: " + put.body);
+        check(!put.body.contains("secret"), "OpenAPI readOnly property skipped: " + put.body);
+        check(!put.body.contains("other"), "OpenAPI second oneOf alternative skipped");
+        check("YOUR_API_KEY".equals(put.header("X-API-KEY")),
+                "OpenAPI root security inherited");
+
+        check(result.warnings().stream().anyMatch(w -> w.contains("oneOf/anyOf")),
+                "OpenAPI composition warning");
+        check(result.warnings().stream().anyMatch(w -> w.contains("Placeholder authentication")),
+                "OpenAPI placeholder auth warning");
+
+        for (ImportedRequest request : result.requests())
+        {
+            RawHttpRequest.from(request);
+        }
+    }
+
+    private static void testOpenApiBodiesAndServers() throws Exception
+    {
+        String json = """
+                {
+                  "openapi": "3.0.3",
+                  "info": {"title": "bodies", "version": "1"},
+                  "servers": [{"url": "/api"}],
+                  "paths": {
+                    "/form": {"post": {
+                      "operationId": "form",
+                      "requestBody": {"content": {"application/x-www-form-urlencoded": {
+                        "schema": {"type": "object", "properties": {
+                          "a": {"type": "string", "example": "b c"},
+                          "tags": {"type": "array", "items": {"type": "string"},
+                            "example": ["x", "y"]}
+                        }}
+                      }}},
+                      "responses": {"200": {"description": "ok"}}
+                    }},
+                    "/multipart": {"post": {
+                      "operationId": "multi",
+                      "requestBody": {"content": {"multipart/form-data": {
+                        "schema": {"type": "object", "properties": {
+                          "field": {"type": "string", "example": "hello"}
+                        }}
+                      }}},
+                      "responses": {"200": {"description": "ok"}}
+                    }},
+                    "/xml": {"post": {
+                      "operationId": "xml",
+                      "servers": [{"url": "https://other.example.com/v2/"}],
+                      "requestBody": {"content": {"application/xml": {
+                        "example": "<x/>"
+                      }}},
+                      "responses": {"200": {"description": "ok"}}
+                    }},
+                    "/things/{thing}": {"get": {
+                      "operationId": "thing",
+                      "responses": {"200": {"description": "ok"}}
+                    }}
+                  }
+                }
+                """;
+
+        OpenApiImporter.Result result = OpenApiImporter.parse(json);
+        check(result.requests().size() == 4, "OpenAPI body/server request count");
+
+        ImportedRequest form = result.requests().get(0);
+        check(form.url.equals("http://localhost/api/form"), "relative server URL: " + form.url);
+        check(form.body.equals("a=b%20c&tags=x&tags=y"), "form body: " + form.body);
+        check("application/x-www-form-urlencoded".equals(form.header("Content-Type")),
+                "form content type");
+
+        ImportedRequest multipart = result.requests().get(1);
+        check(multipart.body.contains("name=\"field\"") && multipart.body.contains("hello"),
+                "multipart body: " + multipart.body);
+        check(multipart.header("Content-Type") != null
+                && multipart.header("Content-Type").startsWith("multipart/form-data; boundary="),
+                "multipart content type: " + multipart.header("Content-Type"));
+
+        ImportedRequest xml = result.requests().get(2);
+        check(xml.url.equals("https://other.example.com/v2/xml"),
+                "operation server override: " + xml.url);
+        check(xml.body.equals("<x/>"), "XML example body");
+        check("application/xml".equals(xml.header("Content-Type")), "XML content type");
+
+        ImportedRequest thing = result.requests().get(3);
+        check(thing.url.equals("http://localhost/api/things/value"),
+                "missing path parameter fallback: " + thing.url);
+        check(result.warnings().stream().anyMatch(w -> w.contains("Relative server URL")),
+                "relative server warning");
+        check(result.warnings().stream().anyMatch(
+                w -> w.contains("Path template variable 'thing'")), "missing path warning");
+
+        for (ImportedRequest request : result.requests())
+        {
+            RawHttpRequest.from(request);
+        }
+    }
+
+    private static void testSwagger20() throws Exception
+    {
+        String json = """
+                {
+                  "swagger": "2.0",
+                  "info": {"title": "legacy", "version": "1"},
+                  "host": "api.example.com",
+                  "basePath": "/v2",
+                  "schemes": ["http"],
+                  "securityDefinitions": {
+                    "basicAuth": {"type": "basic"},
+                    "key": {"type": "apiKey", "in": "query", "name": "api_key"}
+                  },
+                  "security": [{"key": []}],
+                  "parameters": {
+                    "Limit": {"name": "limit", "in": "query", "type": "integer", "default": 5}
+                  },
+                  "definitions": {
+                    "Pet": {"type": "object", "properties": {
+                      "name": {"type": "string", "example": "Rex"},
+                      "age": {"type": "integer", "minimum": 3}
+                    }, "required": ["name"]}
+                  },
+                  "paths": {
+                    "/pets/{petId}": {
+                      "get": {
+                        "operationId": "getPet",
+                        "parameters": [
+                          {"name": "petId", "in": "path", "required": true,
+                            "type": "string", "enum": ["abc"]},
+                          {"$ref": "#/parameters/Limit"},
+                          {"name": "tags", "in": "query", "type": "array",
+                            "items": {"type": "string"}, "collectionFormat": "multi"}
+                        ],
+                        "responses": {"200": {"description": "ok"}}
+                      },
+                      "post": {
+                        "operationId": "createPet",
+                        "security": [{"basicAuth": []}],
+                        "consumes": ["application/json"],
+                        "parameters": [
+                          {"name": "petId", "in": "path", "required": true,
+                            "type": "string", "enum": ["abc"]},
+                          {"name": "body", "in": "body", "required": true,
+                            "schema": {"$ref": "#/definitions/Pet"}}
+                        ],
+                        "responses": {"200": {"description": "ok"}}
+                      },
+                      "put": {
+                        "operationId": "formPet",
+                        "consumes": ["application/x-www-form-urlencoded"],
+                        "parameters": [
+                          {"name": "petId", "in": "path", "required": true,
+                            "type": "string", "enum": ["abc"]},
+                          {"name": "name", "in": "formData", "type": "string", "default": "Rex"},
+                          {"name": "age", "in": "formData", "type": "integer", "default": 4}
+                        ],
+                        "responses": {"200": {"description": "ok"}}
+                      }
+                    }
+                  }
+                }
+                """;
+
+        OpenApiImporter.Result result = OpenApiImporter.parse(json);
+        check(result.requests().size() == 3, "Swagger 2.0 request count");
+
+        ImportedRequest get = result.requests().get(0);
+        check(get.url.equals("http://api.example.com/v2/pets/abc"
+                + "?limit=5&tags=string&api_key=YOUR_KEY"), "Swagger 2.0 GET URL: " + get.url);
+
+        ImportedRequest post = result.requests().get(1);
+        check(post.url.equals("http://api.example.com/v2/pets/abc"), "Swagger 2.0 POST URL");
+        check(post.body.contains("\"name\": \"Rex\"") && post.body.contains("\"age\": 3"),
+                "Swagger 2.0 body definition: " + post.body);
+        check("application/json".equals(post.header("Content-Type")),
+                "Swagger 2.0 consumes content type");
+        String expectedBasic = "Basic " + java.util.Base64.getEncoder().encodeToString(
+                "YOUR_USERNAME:YOUR_PASSWORD".getBytes(StandardCharsets.UTF_8));
+        check(expectedBasic.equals(post.header("Authorization")),
+                "Swagger 2.0 basic auth: " + post.header("Authorization"));
+
+        ImportedRequest form = result.requests().get(2);
+        check(form.url.equals("http://api.example.com/v2/pets/abc?api_key=YOUR_KEY"),
+                "Swagger 2.0 form URL: " + form.url);
+        check(form.body.equals("name=Rex&age=4"), "Swagger 2.0 form body: " + form.body);
+        check("application/x-www-form-urlencoded".equals(form.header("Content-Type")),
+                "Swagger 2.0 form content type");
+        check(result.warnings().stream().anyMatch(w -> w.contains("basicAuth")
+                && w.contains("key")), "Swagger 2.0 placeholder auth warning");
+
+        for (ImportedRequest request : result.requests())
+        {
+            RawHttpRequest.from(request);
+        }
+    }
+
+    private static void testOpenApiErrors() throws Exception
+    {
+        expectThrows(() -> OpenApiImporter.parse("openapi: 3.0.0\npaths: {}\n"),
+                "OpenAPI YAML rejected");
+        try
+        {
+            OpenApiImporter.parse("openapi: 3.0.0\npaths: {}\n");
+        }
+        catch (IllegalArgumentException e)
+        {
+            check(e.getMessage().contains("YAML"), "YAML error message: " + e.getMessage());
+        }
+
+        try
+        {
+            OpenApiImporter.parse("{\"item\": []}");
+        }
+        catch (IllegalArgumentException e)
+        {
+            check(e.getMessage().contains("Postman collection"),
+                    "Postman hint in error: " + e.getMessage());
+        }
+        expectThrows(() -> OpenApiImporter.parse("{\"openapi\": \"4.0.0\", \"paths\": {}}"),
+                "unsupported OpenAPI version rejected");
+
+        check(OpenApiImporter.looksLikeOpenApi("{\"openapi\":\"3.1.0\",\"paths\":{}}"),
+                "OpenAPI detection");
+        check(!OpenApiImporter.looksLikeOpenApi("{\"item\":[]}"),
+                "Postman is not OpenAPI");
+        check(!OpenApiImporter.looksLikeOpenApi("{"), "malformed JSON is not OpenAPI");
+
+        String external = """
+                {"openapi":"3.1.0","servers":[{"url":"https://example.com"}],
+                 "paths":{"/x":{"post":{"requestBody":{"content":{"application/json":{
+                   "schema":{"$ref":"other.json#/Thing"}}}}}}}}
+                """;
+        OpenApiImporter.Result externalResult = OpenApiImporter.parse(external);
+        check(externalResult.requests().size() == 1, "external ref request count");
+        check(externalResult.warnings().stream().anyMatch(w -> w.contains("External $ref")),
+                "external ref warning");
+        check(externalResult.requests().get(0).body.trim().equals("{}"),
+                "external ref fallback body: " + externalResult.requests().get(0).body);
+
+        String cyclic = """
+                {"openapi":"3.1.0","servers":[{"url":"https://example.com"}],
+                 "paths":{"/node":{"post":{"requestBody":{"content":{"application/json":{
+                   "schema":{"$ref":"#/components/schemas/Node"}}}}}}},
+                 "components":{"schemas":{"Node":{"type":"object","properties":{
+                   "name":{"type":"string"},
+                   "next":{"$ref":"#/components/schemas/Node"}}}}}}
+                """;
+        OpenApiImporter.Result cyclicResult = OpenApiImporter.parse(cyclic);
+        String cyclicBody = cyclicResult.requests().get(0).body;
+        check(cyclicBody.contains("\"name\": \"string\""), "cyclic schema body: " + cyclicBody);
+        check(!cyclicBody.contains("next"), "cyclic optional property skipped: " + cyclicBody);
+        RawHttpRequest.from(cyclicResult.requests().get(0));
+
+        OpenApiImporter.Result noServers = OpenApiImporter.parse(
+                "{\"openapi\":\"3.0.0\",\"paths\":{\"/ping\":{\"get\":{}}}}");
+        check(noServers.requests().size() == 1, "no servers request count");
+        check(noServers.requests().get(0).url.equals("http://localhost/ping"),
+                "no servers placeholder host: " + noServers.requests().get(0).url);
+        check(noServers.warnings().stream().anyMatch(w -> w.contains("No servers were defined")),
+                "no servers warning");
     }
 
     // ------------------------------------------------------------------

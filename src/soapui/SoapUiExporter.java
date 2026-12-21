@@ -42,7 +42,8 @@ import java.util.Map;
 /**
  * Burp Suite extension: export a site-map directory (or selected requests)
  * as a native SoapUI project or a Postman collection, and import exported
- * projects back into the Target site map.
+ * projects, Postman collections, and OpenAPI/Swagger JSON definitions back
+ * into the Target site map.
  */
 public final class SoapUiExporter implements BurpExtension
 {
@@ -77,7 +78,9 @@ public final class SoapUiExporter implements BurpExtension
         SOAPUI("SoapUI project", "xml", "SoapUI project (*.xml)",
                 "Import SoapUI project"),
         POSTMAN("Postman collection", "json", "Postman collection (*.json)",
-                "Import Postman collection");
+                "Import Postman collection"),
+        OPENAPI("OpenAPI/Swagger definition", "json", "OpenAPI/Swagger definition (*.json)",
+                "Import OpenAPI/Swagger definition");
 
         final String label;
         final String extension;
@@ -144,7 +147,8 @@ public final class SoapUiExporter implements BurpExtension
             }
         });
 
-        api.logging().logToOutput("Site Map Exporter loaded (SoapUI and Postman). Diagnostics log: " + logPath);
+        api.logging().logToOutput("Site Map Exporter loaded (SoapUI/Postman export, "
+                + "SoapUI/Postman/OpenAPI import). Diagnostics log: " + logPath);
 
         try
         {
@@ -153,8 +157,11 @@ public final class SoapUiExporter implements BurpExtension
             importSoapUi.addActionListener(action -> importFile(Source.SOAPUI));
             JMenuItem importPostman = new JMenuItem("Import Postman collection...");
             importPostman.addActionListener(action -> importFile(Source.POSTMAN));
+            JMenuItem importOpenApi = new JMenuItem("Import OpenAPI/Swagger definition...");
+            importOpenApi.addActionListener(action -> importFile(Source.OPENAPI));
             importMenu.add(importSoapUi);
             importMenu.add(importPostman);
+            importMenu.add(importOpenApi);
             api.userInterface().menuBar().registerMenu(importMenu);
         }
         catch (Throwable t)
@@ -255,22 +262,33 @@ public final class SoapUiExporter implements BurpExtension
             @Override
             protected ParseOutcome doInBackground()
             {
+                Source effectiveSource = source;
                 try
                 {
+                    String content = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+                    if (source == Source.OPENAPI || OpenApiImporter.looksLikeOpenApi(content))
+                    {
+                        effectiveSource = Source.OPENAPI;
+                        OpenApiImporter.Result result = OpenApiImporter.parse(content);
+                        return new ParseOutcome(result.requests(), result.warnings(), null,
+                                effectiveSource);
+                    }
                     if (source == Source.SOAPUI)
                     {
                         SoapUiProjectImporter.Result result =
-                                SoapUiProjectImporter.parse(file.toPath());
-                        return new ParseOutcome(result.requests(), result.warnings(), null);
+                                SoapUiProjectImporter.parse(content);
+                        return new ParseOutcome(result.requests(), result.warnings(), null,
+                                effectiveSource);
                     }
 
                     PostmanCollectionImporter.Result result =
-                            PostmanCollectionImporter.parse(file.toPath());
-                    return new ParseOutcome(result.requests(), result.warnings(), null);
+                            PostmanCollectionImporter.parse(content);
+                    return new ParseOutcome(result.requests(), result.warnings(), null,
+                            effectiveSource);
                 }
                 catch (Throwable t)
                 {
-                    return new ParseOutcome(List.of(), List.of(), t);
+                    return new ParseOutcome(List.of(), List.of(), t, effectiveSource);
                 }
             }
 
@@ -293,9 +311,10 @@ public final class SoapUiExporter implements BurpExtension
 
                 if (outcome.error != null)
                 {
-                    log("ERROR parsing " + source.label + " " + file + ": "
+                    log("ERROR parsing " + outcome.source.label + " " + file + ": "
                             + stackTrace(outcome.error));
-                    showError("Could not read the " + source.label + ":\n" + outcome.error);
+                    showError("Could not read the " + outcome.source.label + ":\n"
+                            + outcome.error);
                     return;
                 }
 
@@ -313,7 +332,7 @@ public final class SoapUiExporter implements BurpExtension
                 int choice = JOptionPane.showOptionDialog(
                         frame(),
                         message,
-                        source.dialogTitle,
+                        outcome.source.dialogTitle,
                         JOptionPane.DEFAULT_OPTION,
                         JOptionPane.QUESTION_MESSAGE,
                         null,
@@ -324,7 +343,8 @@ public final class SoapUiExporter implements BurpExtension
                     return;
                 }
 
-                importRequests(outcome.requests, outcome.warnings, choice == 1, source, file);
+                importRequests(outcome.requests, outcome.warnings, choice == 1,
+                        outcome.source, file);
             }
         };
         worker.execute();
@@ -335,12 +355,15 @@ public final class SoapUiExporter implements BurpExtension
         final List<ImportedRequest> requests;
         final List<String> warnings;
         final Throwable error;
+        final Source source;
 
-        ParseOutcome(List<ImportedRequest> requests, List<String> warnings, Throwable error)
+        ParseOutcome(List<ImportedRequest> requests, List<String> warnings,
+                     Throwable error, Source source)
         {
             this.requests = requests;
             this.warnings = warnings;
             this.error = error;
+            this.source = source;
         }
     }
 

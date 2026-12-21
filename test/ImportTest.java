@@ -1,11 +1,14 @@
 package soapui;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Standalone checks for the SoapUI/Postman import parsers. No Burp required.
+ * Standalone checks for the SoapUI/Postman/OpenAPI import parsers. No Burp
+ * required.
  */
 public final class ImportTest
 {
@@ -17,18 +20,25 @@ public final class ImportTest
         {
             Path file = Path.of(arg);
             String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
+            String content = Files.readString(file, StandardCharsets.UTF_8);
 
             List<ImportedRequest> requests;
             List<String> warnings;
-            if (name.endsWith(".xml"))
+            if (OpenApiImporter.looksLikeOpenApi(content))
             {
-                SoapUiProjectImporter.Result result = SoapUiProjectImporter.parse(file);
+                OpenApiImporter.Result result = OpenApiImporter.parse(content);
+                requests = result.requests();
+                warnings = result.warnings();
+            }
+            else if (name.endsWith(".xml"))
+            {
+                SoapUiProjectImporter.Result result = SoapUiProjectImporter.parse(content);
                 requests = result.requests();
                 warnings = result.warnings();
             }
             else
             {
-                PostmanCollectionImporter.Result result = PostmanCollectionImporter.parse(file);
+                PostmanCollectionImporter.Result result = PostmanCollectionImporter.parse(content);
                 requests = result.requests();
                 warnings = result.warnings();
             }

@@ -7,18 +7,22 @@
 
 param(
     [string]$MontoyaJar = $env:MONTOYA_JAR,
-    [string]$OutputJar = "$PSScriptRoot\dist\burp-soapui-exporter.jar",
+    [string]$OutputJar = '',
     [switch]$DownloadMontoya
 )
 
 $ErrorActionPreference = 'Stop'
+
+if (-not $OutputJar) {
+    $OutputJar = Join-Path $PSScriptRoot 'dist\burp-soapui-exporter.jar'
+}
 
 $MontoyaVersion = '2026.7'
 $MontoyaUrl = "https://repo1.maven.org/maven2/net/portswigger/burp/extensions/montoya-api/$MontoyaVersion/montoya-api-$MontoyaVersion.jar"
 $MontoyaSha256 = 'cb852b7b883290fcc1d21b13d80fa10f5b13a0f57335d710d2b1e5956ecb2a94'
 
 if (-not $MontoyaJar) {
-    $MontoyaJar = "$PSScriptRoot\lib\montoya-api-$MontoyaVersion.jar"
+    $MontoyaJar = Join-Path $PSScriptRoot "lib\montoya-api-$MontoyaVersion.jar"
 }
 
 if ($DownloadMontoya -and -not (Test-Path $MontoyaJar)) {
@@ -38,8 +42,9 @@ if (-not (Test-Path $MontoyaJar)) {
 }
 
 if ($env:JAVA_HOME) {
-    $javac = Join-Path $env:JAVA_HOME 'bin\javac.exe'
-    $jarTool = Join-Path $env:JAVA_HOME 'bin\jar.exe'
+    $exe = if ($env:OS -eq 'Windows_NT') { '.exe' } else { '' }
+    $javac = Join-Path (Join-Path $env:JAVA_HOME 'bin') "javac$exe"
+    $jarTool = Join-Path (Join-Path $env:JAVA_HOME 'bin') "jar$exe"
     if (-not (Test-Path $javac)) {
         throw "javac not found under JAVA_HOME: $javac"
     }
@@ -56,12 +61,12 @@ $classes = Join-Path $PSScriptRoot 'build\classes'
 Remove-Item -Recurse -Force $classes -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $classes | Out-Null
 
-& $javac -encoding UTF-8 --release 17 -classpath $MontoyaJar -d $classes (Get-ChildItem "$PSScriptRoot\src\soapui\*.java").FullName
+& $javac -encoding UTF-8 --release 17 -classpath $MontoyaJar -d $classes (Get-ChildItem (Join-Path $PSScriptRoot 'src\soapui\*.java')).FullName
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
 
-Copy-Item -Recurse -Force "$PSScriptRoot\resources\*" $classes
-Copy-Item -Force "$PSScriptRoot\LICENSE" $classes
-Copy-Item -Force "$PSScriptRoot\README.md" $classes
+Copy-Item -Recurse -Force (Join-Path $PSScriptRoot 'resources\*') $classes
+Copy-Item -Force (Join-Path $PSScriptRoot 'LICENSE') $classes
+Copy-Item -Force (Join-Path $PSScriptRoot 'README.md') $classes
 
 $outputDir = Split-Path -Parent $OutputJar
 if ($outputDir) {

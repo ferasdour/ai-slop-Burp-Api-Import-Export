@@ -1,4 +1,4 @@
-# Burp Site Map Exporter (SoapUI + Postman)
+# Burp Site Map Exporter (SoapUI + Postman + OpenAPI import)
 
 A Burp Suite extension that exports a site-map directory (or a multi-selection)
 as either:
@@ -10,9 +10,9 @@ as either:
 - a legacy **Postman Collection v1** that SoapUI's bundled Postman importer can
   read.
 
-It also imports exported SoapUI projects and Postman collections back into
-Burp's Target site map, either without sending them or by sending each request
-and storing the real response.
+It also imports exported SoapUI projects, Postman collections, and
+OpenAPI/Swagger JSON definitions back into Burp's Target site map, either
+without sending them or by sending each request and storing the real response.
 
 All exports preserve the captured HTTP method, URL, headers, query string, and
 request body.
@@ -23,7 +23,7 @@ Burp's site map is a tree of hosts, directories, and requests. The Montoya API
 only exposes selected requests, so right-clicking a directory normally gives
 you nothing to export. This extension reads the clicked Swing tree node,
 collects every request leaf beneath it, and builds the target project directly
-(no OpenAPI/WADL conversion step).
+(no intermediate conversion step).
 
 ## Build
 
@@ -98,8 +98,11 @@ If the clicked node cannot be identified, the extension asks for a URL prefix
 ### Import
 
 1. Use the **Site Map Importer** menu in Burp's menu bar.
-2. Choose **Import SoapUI project...** or **Import Postman collection...**.
-3. Select an exported `.xml` or `.json` file.
+2. Choose **Import SoapUI project...**, **Import Postman collection...**, or
+   **Import OpenAPI/Swagger definition...**.
+3. Select an exported `.xml` or `.json` file. An OpenAPI/Swagger JSON file is
+   also detected automatically when opened through **Import Postman
+   collection...**.
 4. Choose:
    - **Add without sending**: adds the request to **Target > Site map** with a
      synthetic empty response, a gray highlight, and an annotation saying it
@@ -117,6 +120,56 @@ The Postman importer understands v1 and v2.1 collections, folders, collection
 variables, v2.1 request/folder/collection auth (bearer, basic, and API key),
 raw and urlencoded bodies, and GraphQL bodies. It does not execute Postman
 scripts or tests.
+
+### OpenAPI / Swagger import
+
+**Import OpenAPI/Swagger definition...** reads JSON definitions in OpenAPI 3.0,
+OpenAPI 3.1, or Swagger 2.0 format and turns each operation under `paths` into
+a request in the site map.
+
+- **Servers**: uses the first `servers` entry (or Swagger `host`, `basePath`,
+  and `schemes`), substituting server variables with their `default` or first
+  `enum` value. Operation-level and path-level `servers` override the root.
+  If no server is defined or a server URL is relative, requests use the
+  placeholder host `http://localhost`; a server variable without a default is
+  replaced with `value`. Each fallback adds a warning.
+- **Parameters**: path, query, header, and cookie parameters are merged from
+  the path item and operation. Values come from `example`, `examples`,
+  `default`, `enum`, `const`, or schema formats. Path parameters are
+  substituted and URL-encoded; missing values become `value`. OpenAPI query
+  styles (`form`, `spaceDelimited`, `pipeDelimited`, `deepObject`, `explode`)
+  and Swagger 2.0 `collectionFormat` are supported.
+- **Request bodies**: prefers a JSON media type, then
+  `application/x-www-form-urlencoded`, `multipart/form-data`, and `text/plain`,
+  falling back to the first declared media type. JSON bodies are generated
+  from the schema or a media-type `example`/`examples` value; form and
+  multipart bodies are encoded from object schemas. Swagger 2.0 `body` and
+  `formData` parameters are supported. Declared bodies on `GET`/`DELETE` are
+  kept as written in the definition.
+- **Schema samples**: local `$ref` resolution (cycles are cut off safely),
+  `example`, `examples`, `default`, `enum`, `const`, `allOf` merging,
+  `oneOf`/`anyOf` (first alternative with properties, merged with common
+  properties), OpenAPI 3.1 type arrays such as `["string", "null"]`, arrays,
+  nested objects, `readOnly` properties skipped in requests, numeric bounds,
+  and common string formats (`date`, `date-time`, `uuid`, `email`, `uri`, and
+  others).
+- **Security**: global or operation-level `security` requirements add
+  placeholder credentials for `apiKey` (header, query, or cookie), HTTP
+  `bearer`/`basic`, Swagger 2.0 `basic`, and OAuth2/OpenID Connect (as a
+  bearer token). Placeholders include `YOUR_X_API_KEY`, `Bearer YOUR_TOKEN`,
+  and `Basic` with base64-encoded `YOUR_USERNAME:YOUR_PASSWORD`. OAuth flows
+  are not executed; replace the placeholders before sending.
+- **Names and warnings**: requests are named after `operationId` (or
+  `METHOD /path`). Warnings report placeholder authentication, composition
+  choices, ignored external `$ref`s, missing servers or path values, and
+  unsupported body types.
+
+OpenAPI import is JSON-only. Convert YAML definitions to JSON first (for
+example with `npx @redocly/cli bundle openapi.yaml -o openapi.json` or any
+YAML-to-JSON converter). External `$ref` files are not fetched, `webhooks` and
+callbacks are not imported, and only the first server and the first
+`oneOf`/`anyOf` alternative are used to keep the generated requests valid
+examples.
 
 ### Postman layout
 
@@ -150,6 +203,9 @@ SoapUI's bundled Postman plugin understands.
 - Importing never sends anything unless **Send and add** is chosen. The
   add-without-sending path stores a synthetic empty `200 OK` response and marks
   the entry as not sent.
+- OpenAPI/Swagger import never fetches external `$ref` targets or
+  `externalValue` examples; only local references inside the definition file
+  are resolved.
 - The diagnostics log contains captured URLs and may therefore contain tokens
   or other secrets. Delete it after troubleshooting.
 
@@ -165,6 +221,11 @@ SoapUI's bundled Postman plugin understands.
   imported; the extension's own v1 export always uses `rawModeData`.
 - Postman adds its own runtime headers (`Postman-Token`, `Cache-Control`,
   `User-Agent`) unless the captured request supplied them.
+- OpenAPI import reads JSON only, resolves local `#/...` references only, and
+  generates one sample request per operation. It uses the first declared
+  server and the first `oneOf`/`anyOf` alternative, does not execute OAuth
+  flows, and ignores `webhooks` and callbacks. Generated bodies, path values,
+  and placeholder credentials are examples; review them before sending.
 - SoapUI's bundled Postman importer only reads the legacy v1 format. Use the
   **Postman v1 collection (SoapUI import)** export for SoapUI. Its plugin also
   only copies request bodies for `POST` and silently skips header values that
@@ -213,14 +274,21 @@ importer checks, the resolver reflection test, and the JAR smoke test.
   validated with Newman 6.2.3 against the same echo server: 8 requests, 0
   failures, with duplicate/valueless query parameters, encoded paths, custom
   headers, and JSON/XML bodies transmitted exactly.
-- `test\ImportUnitTest.java` runs 67 checks covering URL parsing (IPv6,
+- `test\ImportUnitTest.java` runs 127 checks covering URL parsing (IPv6,
   default ports, userinfo, fragments, encoded spaces), UTF-8 content lengths,
   Postman v1/v2 parsing (folders, variables, collection/request auth,
-  urlencoded and GraphQL bodies), SoapUI test-step and interface-level parsing,
-  escaped/CDATA headers, relative `originalUri` resolution, XXE rejection,
-  raw-request injection rejection, and the JSON parser.
+  urlencoded and GraphQL bodies), OpenAPI 3.0/3.1 and Swagger 2.0 import
+  (servers and variables, parameters, JSON/form/multipart bodies, schema
+  composition and `$ref` cycles, security placeholders, and error handling),
+  SoapUI test-step and interface-level parsing, escaped/CDATA headers,
+  relative `originalUri` resolution, XXE rejection, raw-request injection
+  rejection, and the JSON parser.
 - `test\ImportTest.java` round-trips the generated sample projects and
-  additional real-world SoapUI projects used during development. The legacy
+  additional real-world SoapUI projects used during development, and detects
+  OpenAPI/Swagger JSON definitions by content. The OpenAPI importer was also
+  checked against a 156-operation OpenAPI 3.1 definition (99 paths, `$ref`,
+  `allOf`/`oneOf`, and API-key security): all 156 operations produced valid
+  requests. The legacy
   Postman v1 output was also loaded through SoapUI 5.10.1's actual bundled
   `readyapi-postman-1.0.1` importer: all 8 requests, headers, query parameters,
   and POST bodies were imported.
